@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icon-192.png">
+<link rel="icon" href="/icon-192.png?v=2">
 <title>AWB Pack Scan</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -29,9 +29,9 @@
 
   /* top bar */
   .appbar { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:12px; padding:12px 16px; padding-top:max(12px, env(safe-area-inset-top)); background:rgba(255,255,255,.92); backdrop-filter:saturate(1.4) blur(12px); border-bottom:1px solid var(--line); }
-  /* logo tile: the figure zoomed to head and shoulders */
+  /* logo tile */
   .logo { flex:none; position:relative; width:42px; height:42px; border-radius:12px; overflow:hidden; background:#fff; border:1px solid var(--line); box-shadow:0 2px 6px rgba(14,23,38,.12); }
-  .logo img { position:absolute; width:78px; height:auto; left:-18px; top:-3px; image-rendering:pixelated; }
+  .logo img { width:100%; height:100%; display:block; }
   .tape { flex:none; padding:4px 10px; border-radius:8px; background:var(--ink); color:#fff; font-weight:700; font-size:13px; letter-spacing:.02em; }
   .who { flex:1; min-width:0; }
   .appname { font-weight:700; font-size:15px; }
@@ -174,8 +174,8 @@
   .iconbtn.on { background:var(--red); color:#fff; }
   .iconbtn svg { width:24px; height:24px; }
   .go { flex:none; height:52px; padding:0 18px; border:0; border-radius:12px; background:var(--brand); color:#fff; font-weight:700; }
-  .tabs { display:grid; grid-template-columns:repeat(3, 1fr); margin-top:8px; }
-  .tabs button { border:0; background:none; padding:6px 0 4px; display:grid; justify-items:center; gap:3px; font-size:11.5px; font-weight:600; color:var(--muted); position:relative; }
+  .tabs { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; margin-top:8px; }
+  .tabs button, .tabs a { text-decoration:none; border:0; background:none; padding:6px 0 4px; display:grid; justify-items:center; gap:3px; font-size:11.5px; font-weight:600; color:var(--muted); position:relative; }
   .tabs svg { box-sizing:content-box; padding:3px 16px; border-radius:999px; }
   .tabs button[aria-selected=true] svg { background:var(--brand-soft); }
   .tabs svg { width:22px; height:22px; }
@@ -200,7 +200,7 @@
 </head>
 <body>
 <header class="appbar">
-  <span class="logo"><img src="logo.png" alt="" width="175" height="184"></span>
+  <span class="logo"><img src="logo.png?v=2" alt="Kotty" width="168" height="168"></span>
   <span class="tape">Shivam</span>
   <div class="who"><p class="appname">AWB Pack Scan</p><p id="sheetinfo">Loading…</p></div>
   <span class="live" id="live">Live</span>
@@ -279,8 +279,9 @@
       <label class="btn file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg>Replace sheet<input type="file" id="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
       <button class="btn" id="tpl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download template (Excel)</button>
       <p class="note"><b>Add</b> keeps every packed mark and skips AWBs already in the sheet. <b>Replace</b> starts over on every phone and clears the unmatched list.</p>
-      <p class="note">CSV or Excel (.xlsx, .xls). Needs an AWB column; SKU, Order ID and Marketplace are optional.</p>
+      <p class="note" id="filehint">CSV or Excel (.xlsx, .xls). Needs an AWB column; SKU, Order ID and Marketplace are optional.</p>
       <p id="upmsg" hidden></p>
+      <p class="note"><a id="modelink" href="/pdf">Have label PDFs instead? Open the PDF scanner</a></p>
     </div>
   </section>
 </main>
@@ -295,6 +296,7 @@
     <button role="tab" data-tab="scan" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg>Scan</button>
     <button role="tab" data-tab="panels" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Panels</button>
     <button role="tab" data-tab="files" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3 3 3-3"/></svg>Files</button>
+    <a id="modebtn" href="/pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg><span>PDF labels</span></a>
   </nav>
 </footer>
 <div id="redlight"></div><div id="flash"></div>
@@ -303,6 +305,9 @@
 const N = s => String(s || '').replace(/[`'\s]/g, '').toUpperCase();
 const clean = v => String(v ?? '').replace(/^`/, '');
 const $ = id => document.getElementById(id);
+// /pdf = the same app fed with label PDFs instead of an Excel sheet; its data lives apart on the server (ns=pdf).
+const PDF = /^\/pdf\/?$/.test(location.pathname);
+const NOT_IN = PDF ? 'Not in label PDF' : 'Not in order sheet';
 const nonce = () => Math.random().toString(36).slice(2, 12).padEnd(8, '0'); // one-time id for a request
 const PART = 3_000_000; // base64 chars per upload request (under Vercel's 4.5 MB); a multiple of 4 so parts join back cleanly
 // rows = arrays from the CSV, ai = index of the AWB column; log mirrors the server's log list
@@ -312,7 +317,7 @@ let ver = null, cols = [], rows = [], ai = -1, byAwb = new Map(), packed = new S
 async function api(a, body, tries = 1) {
   for (let t = 1; ; t++) {
     try {
-      const r = await fetch('/api?a=' + a, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
+      const r = await fetch('/api?' + (PDF ? 'ns=pdf&' : '') + 'a=' + a, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
       const j = await r.json().catch(() => ({ error: 'HTTP ' + r.status }));
       if (!r.ok) throw Object.assign(new Error(j.error || 'HTTP ' + r.status), { status: r.status });
       return j;
@@ -373,6 +378,7 @@ self.onmessage = e => {
   } catch (err) { postMessage({ error: String((err && err.message) || err) }); }
 };`;
 async function readFile(f) {
+  if (/\.pdf$/i.test(f.name)) return readPdf(f);
   const excel = /\.xlsx?$/i.test(f.name), buf = await f.arrayBuffer();
   const w = new Worker(URL.createObjectURL(new Blob([READER], { type: 'text/javascript' })));
   try {
@@ -489,9 +495,9 @@ let openPanel = null, pdTab = 'todo', pdOpts = '';
 // Panel-wise scan: while set, only parcels with a row in that panel get packed; anything else shows red,
 // is not packed, and goes to that panel's Unmatched list (punm = [panel, AWB, first time], shared on the server).
 let scanPanel = null, punm = [];
-try { scanPanel = localStorage.getItem('scanPanel'); } catch {}
+try { scanPanel = PDF ? null : localStorage.getItem('scanPanel'); } catch {}
 const inScope = a => byAwb.has(a) && (!scanPanel || byAwb.get(a).some(r => panelOf(r) === scanPanel));
-const unmWhy = a => byAwb.has(a) ? 'Belongs to ' + [...new Set(byAwb.get(a).map(panelOf))].join(', ') : 'Not in order sheet';
+const unmWhy = a => byAwb.has(a) ? 'Belongs to ' + [...new Set(byAwb.get(a).map(panelOf))].join(', ') : NOT_IN;
 function setScanPanel(k) {
   scanPanel = k; try { k ? localStorage.setItem('scanPanel', k) : localStorage.removeItem('scanPanel'); } catch {}
   render();
@@ -695,7 +701,7 @@ async function scan(raw) {
   setTab('scan');
   if (!inScope(awb)) {
     redLight(); saveUnmatched([awb]);
-    if (!byAwb.has(awb)) { addRecent('bad', awb, 'Not in order sheet'); return; }
+    if (!byAwb.has(awb)) { addRecent('bad', awb, NOT_IN); return; }
     const why = unmWhy(awb); // panel-wise scan, parcel of another panel: not packed
     show('bad', 'Wrong panel', awb, why + ', not packed'); feedback(false); addRecent('bad', awb, 'Wrong panel: ' + why); return;
   }
@@ -956,7 +962,7 @@ $('dlun').onclick = async e => {
   } catch (err) { upmsg('bad', 'Could not download unmatched AWBs: ' + err.message); }
   finally { btn.disabled = false; }
 };
-$('dlall').onclick = e => download(false, null, e.currentTarget);
+$('dlall').onclick = e => PDF ? downloadReport(e.currentTarget) : download(false, null, e.currentTarget);
 $('dltodo').onclick = e => download(true, null, e.currentTarget);
 $('panels').onclick = e => {
   const b = e.target.closest('.pdl'); if (b) { if (!b.disabled) download(false, b.dataset.panel, b); return; }
@@ -974,6 +980,8 @@ async function upload(f, mode) {
     const data = await readFile(f), head = (data.shift() || []).map(canon), hi = head.indexOf('AWB Number');
     if (hi < 0) throw new Error(NO_AWB);
     let added = 0, skipped = 0;
+    const unread = pdfUnread; pdfUnread = []; // label pages whose AWB barcode could not be read
+    const tail = unread.length ? ` ${unread.length} ${unread.length === 1 ? 'page' : 'pages'} could not be read (no AWB barcode found): page ${unread.slice(0, 50).join(', ')}${unread.length > 50 ? ', …' : ''}. Check ${unread.length === 1 ? 'it' : 'them'} by hand.` : '';
     upmsg('warn', `Checking ${fmt(data.length)} rows…`, 30); await paint();
     if (mode === 'add' && rows.length) {
       const merged = [...cols]; for (const c of head) if (c && !merged.includes(c)) merged.push(c);
@@ -983,7 +991,7 @@ async function upload(f, mode) {
         if (byAwb.has(k)) { skipped++; continue; }
         const row = merged.map(() => ''); r.forEach((v, j) => { if (to[j] >= 0) row[to[j]] = v; }); fresh.push(row);
       }
-      if (!fresh.length) { upmsg('warn', `Nothing new to add: all ${fmt(skipped)} rows have AWBs already in the sheet.`); busy = false; lockUpload(false); return; }
+      if (!fresh.length) { upmsg('warn', `Nothing new to add: all ${fmt(skipped)} rows have AWBs already in the sheet.` + tail); busy = false; lockUpload(false); return; }
       added = fresh.length;
       setSheet(merged, [...rows.map(r => merged.map((_, j) => r[j] ?? '')), ...fresh]);
     } else {
@@ -1002,8 +1010,8 @@ async function upload(f, mode) {
     upmsg('warn', 'Saving…', 97);
     const r = await api('commit', { id, n, mode });
     ver = r.ver;
-    if (mode === 'add') upmsg('ok', `Added ${fmt(added)} ${added === 1 ? 'row' : 'rows'}${skipped ? `, skipped ${fmt(skipped)} with AWBs already in the sheet` : ''}. Packed marks kept; now ${fmt(rows.length)} rows.`);
-    else { log = ['v:' + r.ver]; packed = new Set(); times = new Map(); timesAt = 0; loadRecent(); upmsg('ok', `Sheet uploaded: ${fmt(rows.length)} rows, ready to scan on every phone.`); }
+    if (mode === 'add') upmsg(tail ? 'warn' : 'ok', `Added ${fmt(added)} ${added === 1 ? 'row' : 'rows'}${skipped ? `, skipped ${fmt(skipped)} with AWBs already in the sheet` : ''}. Packed marks kept; now ${fmt(rows.length)} rows.` + tail);
+    else { log = ['v:' + r.ver]; packed = new Set(); times = new Map(); timesAt = 0; loadRecent(); upmsg(tail ? 'warn' : 'ok', `Sheet uploaded: ${fmt(rows.length)} rows, ready to scan on every phone.` + tail); }
     render();
   } catch (err) { upmsg('bad', 'Upload failed: ' + err.message + '. Nothing was changed; try again.'); ({ cols, rows, ai, byAwb } = prev); log = []; }
   busy = false; lockUpload(false); sync();
@@ -1011,6 +1019,91 @@ async function upload(f, mode) {
 const pick = mode => e => { const f = e.target.files[0]; e.target.value = ''; if (f) upload(f, mode); };
 $('file').onchange = pick('replace');
 $('fileadd').onchange = pick('add');
+
+// ---- /pdf: label PDFs -------------------------------------------------------------------------
+// Each page is one shipping label. The AWB is only in the Code 128 barcode (drawn as lines, not text),
+// so every page is drawn with pdf.js and the barcodes are read with ZXing: Code 128 = AWB, the square
+// Data Matrix = '5|\M<order id>|...'. COD/Prepaid and the amount come from the page text.
+const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+let pdfUnread = [];
+async function loadZxing() {
+  if (!window.ZXing) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = ZXING_URL; s.onload = res; s.onerror = () => rej(new Error('could not load the barcode reader')); document.head.appendChild(s); });
+  return window.ZXing;
+}
+async function readPdf(f) {
+  const pdfjs = await import(PDFJS + 'pdf.min.mjs'), Z = await loadZxing();
+  pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
+  const doc = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise;
+  const reader = fmt => { const r = new Z.MultiFormatReader(); r.setHints(new Map([[Z.DecodeHintType.POSSIBLE_FORMATS, [fmt]], [Z.DecodeHintType.TRY_HARDER, true]])); return r; };
+  const r128 = reader(Z.BarcodeFormat.CODE_128), rdm = reader(Z.BarcodeFormat.DATA_MATRIX);
+  const page_ = document.createElement('canvas'), pg = page_.getContext('2d', { willReadFrequently: true });
+  const part = document.createElement('canvas'), cg = part.getContext('2d', { willReadFrequently: true });
+  const read = (r, c) => { try { return r.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c)))).getText(); } catch { return ''; } };
+  // a slice of the drawn page (fractions of width/height); the barcode reader is faster and surer on less
+  const slice = (x, y, w, h) => {
+    const W = page_.width, H = page_.height; part.width = Math.round(W * w); part.height = Math.round(H * h);
+    cg.drawImage(page_, Math.round(W * x), Math.round(H * y), part.width, part.height, 0, 0, part.width, part.height); return part;
+  };
+  const out = [['AWB Number', 'Order ID', 'Payment', 'Amount']], unread = [];
+  for (let p = 1; p <= doc.numPages; p++) {
+    if (p === 1 || p % 5 === 0) { upmsg('warn', `Reading label ${fmtN(p)} of ${fmtN(doc.numPages)}…`, Math.round(p / doc.numPages * 28)); await paint(); }
+    const page = await doc.getPage(p), vp = page.getViewport({ scale: 2.5 });
+    page_.width = vp.width; page_.height = vp.height;
+    pg.fillStyle = '#fff'; pg.fillRect(0, 0, vp.width, vp.height);
+    await page.render({ canvasContext: pg, viewport: vp }).promise;
+    // Myntra label: AWB barcode in the top third, Data Matrix on the right; whole page if the layout differs
+    const awb = N(read(r128, slice(0, 0, 1, 0.34)) || read(r128, page_));
+    const dm = read(rdm, slice(0.5, 0.2, 0.5, 0.4)) || read(rdm, page_);
+    const text = (await page.getTextContent()).items.map(i => i.str).join(' ');
+    page.cleanup();
+    if (!awb) { unread.push(p); continue; }
+    const order = (dm.split('|')[1] || '').replace(/^\\/, '');
+    const pay = /\bCOD\b/.test(text) ? 'COD' : /prepaid/i.test(text) ? 'Prepaid' : '';
+    const amt = (text.match(/Rs\.?\s*([\d,]+(?:\.\d+)?)/) || [])[1]?.replace(/,/g, '') || '';
+    out.push([awb, order, pay, amt]);
+  }
+  doc.destroy();
+  pdfUnread = unread;
+  if (out.length < 2) throw new Error(`no AWB barcode could be read on any of the ${doc.numPages} pages`);
+  return out;
+}
+
+// One Excel for the PDF labels: every label AWB as Packed or Unpacked, then scans that are in no label as Unmatched.
+async function downloadReport(btn) {
+  const label = btn.lastChild.textContent; btn.disabled = true; btn.lastChild.textContent = 'Preparing Excel…';
+  try {
+    const unm = await getUnmatched();
+    const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Report', { views: [{ state: 'frozen', ySplit: 1 }] });
+    ws.columns = [{ header: 'AWB Number', width: 22 }, { header: 'Status', width: 13 }, { header: 'Order ID', width: 18 }, { header: 'COD/Prepaid', width: 13 }, { header: 'Amount', width: 11 }];
+    ws.getRow(1).font = { bold: true };
+    const look = { Packed: ['FFC6EFCE', 'FF006100'], Unpacked: ['FFFFC7CE', 'FF9C0006'], Unmatched: ['FFFFEB9C', 'FF9C5700'] };
+    const add = v => { const c = ws.addRow(v).getCell(2), [bg, fg] = look[v[1]]; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } }; c.font = { bold: true, color: { argb: fg } }; };
+    for (const r of rows) { const amt = col(r, 'Amount'); add([col(r, 'AWB Number'), packed.has(N(r[ai])) ? 'Packed' : 'Unpacked', col(r, 'Order Number'), col(r, 'Payment'), amt === '' ? '' : Number(amt)]); }
+    for (const [a] of unm) add([a, 'Unmatched', '', '', '']);
+    const url = URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    const a = document.createElement('a'); a.href = url; a.download = `awb-report-${dayOf(Date.now())}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+  } catch (e) { upmsg('bad', 'Report failed: ' + e.message); }
+  btn.disabled = false; btn.lastChild.textContent = label;
+}
+
+if (PDF) {
+  document.title = 'AWB Pack Scan · PDF';
+  document.querySelector('.appname').textContent = 'AWB Pack Scan · PDF labels';
+  document.querySelector('[data-tab="panels"]').hidden = true;
+  $('tpl').hidden = true;
+  for (const id of ['file', 'fileadd']) $(id).accept = '.pdf,application/pdf';
+  $('fileadd').parentElement.lastChild.previousSibling.textContent = 'Add label PDF';
+  $('file').parentElement.lastChild.previousSibling.textContent = 'Replace with label PDF';
+  $('dlall').lastChild.textContent = 'Download report: Packed, Unpacked, Unmatched';
+  document.querySelector('[data-view="files"] .card .note').textContent = 'Status per AWB: Packed or Unpacked for every label, Unmatched for scans that are on no label.';
+  document.querySelector('[data-view="files"] .card:nth-child(2) h2').textContent = 'Label PDF';
+  $('filehint').textContent = 'Myntra label PDF, one label per page. Each page\'s AWB barcode is read on this phone/PC; 1,000 pages take a few minutes.';
+  $('modebtn').href = '/'; $('modebtn').lastChild.textContent = 'Excel sheet';
+  $('modelink').href = '/'; $('modelink').textContent = 'Have an Excel/CSV order sheet? Open the sheet scanner';
+  document.querySelector('#empty h2').textContent = 'No label PDF yet';
+  document.querySelector('#empty p').textContent = "Upload today's label PDF to start scanning.";
+  document.querySelector('#empty .btn').textContent = 'Upload label PDF';
+}
 
 const ICONS = {"ok": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg>", "warn": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\"><path d=\"M12 7v6M12 17h.01\"/></svg>", "bad": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\"><path d=\"M7 7l10 10M17 7L7 17\"/></svg>"};
 const DL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';

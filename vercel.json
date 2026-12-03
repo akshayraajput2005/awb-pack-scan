@@ -1,4 +1,7 @@
 {
   "regions": ["bom1"],
-  "rewrites": [{ "source": "/.well-known/assetlinks.json", "destination": "/assetlinks.json" }]
+  "rewrites": [
+    { "source": "/.well-known/assetlinks.json", "destination": "/assetlinks.json" },
+    { "source": "/pdf", "destination": "/index.html" }
+  ]
 }

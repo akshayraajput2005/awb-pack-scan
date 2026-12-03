@@ -10,7 +10,8 @@ const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 const MAX_PARTS = 20, MAX_PART_CHARS = 4_000_000;
 // KEY_PREFIX is unset in production; tests run this same code against throwaway 'test:' keys.
-const K = k => (process.env.KEY_PREFIX || '') + k;
+// ?ns=pdf (the /pdf page, label PDFs) keeps its own copy of every key under 'pdf:', apart from the Excel sheet.
+const keyFn = ns => k => (process.env.KEY_PREFIX || '') + (ns === 'pdf' ? 'pdf:' : '') + k;
 
 // KEYS[3] (optional) = 'n:<nonce>', a set of the AWBs this request packed, kept 5 min. The phone retries
 // with the same nonce when a reply is lost, and gets 'packed' again instead of a false 'already'.
@@ -32,7 +33,7 @@ end
 if nk then redis.call('EXPIRE', nk, 300) end
 return out`;
 // Lua keys for a scan: packed, log and, when the phone sent a valid nonce, its retry set.
-const scanKeys = n => /^[a-z0-9]{6,32}$/.test(String(n || '')) ? [3, K('packed'), K('log'), K('n:' + n)] : [2, K('packed'), K('log')];
+const scanKeys = (n, K) => /^[a-z0-9]{6,32}$/.test(String(n || '')) ? [3, K('packed'), K('log'), K('n:' + n)] : [2, K('packed'), K('log')];
 
 const N = s =>String(s || '').replace(/[`'\s]/g, '').toUpperCase();
 
@@ -48,7 +49,7 @@ const cmd = async c => (await redis('', c)).result;
 module.exports = async (req, res) => {
   res.setHeader('cache-control', 'no-store');
   try {
-    const a = req.query.a;
+    const a = req.query.a, K = keyFn(req.query.ns);
 
     // Everything after position from-1. The client compares the first item with the last one it holds:
     // a mismatch means the sheet was replaced.
@@ -103,7 +104,7 @@ module.exports = async (req, res) => {
       const awb = N(body.awb);
       if (!awb) return res.status(400).json({ error: 'empty AWB' });
       // One round trip, atomic: mark packed + append to the log, or return when it was packed before.
-      const [isNew, at] = await cmd(['EVAL', SCAN_LUA, ...scanKeys(body.nonce), awb, new Date().toISOString()]);
+      const [isNew, at] = await cmd(['EVAL', SCAN_LUA, ...scanKeys(body.nonce, K), awb, new Date().toISOString()]);
       return res.json({ status: isNew ? 'packed' : 'already', awb, at });
     }
 
@@ -111,7 +112,7 @@ module.exports = async (req, res) => {
     if (a === 'scanmany') {
       const awbs = [...new Set((Array.isArray(body.awbs) ? body.awbs : []).map(N).filter(Boolean))];
       if (!awbs.length || awbs.length > MAX_BULK) return res.status(400).json({ error: `send 1 to ${MAX_BULK} AWBs` });
-      const flags = await cmd(['EVAL', BULK_LUA, ...scanKeys(body.nonce), ...awbs, new Date().toISOString()]);
+      const flags = await cmd(['EVAL', BULK_LUA, ...scanKeys(body.nonce, K), ...awbs, new Date().toISOString()]);
       return res.json({ awbs, packed: awbs.filter((_, i) => flags[i] === 1), already: awbs.filter((_, i) => flags[i] !== 1) });
     }
 
